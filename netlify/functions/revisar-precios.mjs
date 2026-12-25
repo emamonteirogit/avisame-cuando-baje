@@ -19,7 +19,7 @@ async function getPrecio(url){
 }
 export const handler = async () => {
   try{
-    const store = getStore('alertas');
+    const store = getStore({ name: 'alertas', siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_AUTH_TOKEN });
     const { blobs } = await store.list();
     let enviados=0;
     for(const b of blobs){
