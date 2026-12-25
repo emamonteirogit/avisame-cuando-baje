@@ -1,35 +1,27 @@
 import { getStore } from '@netlify/blobs';
 async function getPrecio(url){
+  let html = '';
   let finalUrl = url;
   try{
     const r0 = await fetch(url, {headers:{'User-Agent':'Mozilla/5.0'}});
     finalUrl = r0.url || url;
+    html = await r0.text();
   }catch{}
-  // 1. Mercado Libre
-  const m = finalUrl.match(/MLA-?\d+/i);
+  // Buscar MLA en la URL final O adentro del HTML del acortador
+  const m = finalUrl.match(/MLA-?\d+/i) || html.match(/MLA-?\d+/i) || url.match(/MLA-?\d+/i);
   if(m){
     const id = m[0].replace('-','');
     const r = await fetch(`https://api.mercadolibre.com/items/${id}`);
     const j = await r.json();
     return { precio: j.price, titulo: j.title, link: j.permalink };
   }
-  // 2. Genérico: OnCity, Frávega, etc.
+  // Genérico: OnCity, Frávega, etc.
   try{
-    const r = await fetch(finalUrl, {headers:{'User-Agent':'Mozilla/5.0','Accept-Language':'es-AR'}});
+    const r = await fetch(finalUrl, {headers:{'User-Agent':'Mozilla/5.0'}});
     const t = await r.text();
-    // JSON-LD
     const ld = t.match(/"price"\s*:\s*"?([\d\.,]+)"?/);
-    if(ld) {
-      const titulo = (t.match(/<title>(.*?)<\/title>/i)?.[1] || 'Producto').replace(/\|.*$/,'').trim();
-      return { precio: Number(ld[1].replace(/\./g,'').replace(',','.')), titulo, link: finalUrl };
-    }
-    // Meta price
-    const meta = t.match(/product:price:amount"\s+content="([\d\.,]+)"/);
-    if(meta) return { precio: Number(meta[1].replace(/\./g,'').replace(',','.')), titulo:'Producto', link: finalUrl };
-    // $ en HTML
-    const mm = t.match(/\$\s*([\d]{1,3}(?:\.[\d]{3})*(?:,[\d]{2})?)/);
-    if(mm) return { precio: Number(mm[1].replace(/\./g,'').replace(',','.')), titulo:'Producto', link: finalUrl };
-  }catch(e){ return { precio:null, titulo:'Error: '+e.message, link:url } }
+    if(ld) return { precio: Number(ld[1].replace(/\./g,'').replace(',','.')), titulo:'Producto', link: finalUrl };
+  }catch{}
   return { precio:null, titulo:'No se pudo leer', link:url };
 }
 export const handler = async () => {
