@@ -1,0 +1,40 @@
+import { getStore } from '@netlify/blobs';
+async function getPrecio(url){
+  let finalUrl = url;
+  try{
+    const r0 = await fetch(url, {redirect:'manual'});
+    if(r0.headers.get('location')) finalUrl = r0.headers.get('location');
+  }catch{}
+  const m = finalUrl.match(/MLA-?\d+/i) || url.match(/MLA-?\d+/i);
+  if(m){
+    const id = m[0].replace('-','');
+    const r = await fetch(`https://api.mercadolibre.com/items/${id}`);
+    const j = await r.json();
+    return { precio: j.price, titulo: j.title, link: j.permalink };
+  }
+  const r = await fetch(url, {headers:{'User-Agent':'Mozilla/5.0'}});
+  const t = await r.text();
+  const mm = t.match(/\$ ?([\d\.\,]+)/);
+  return { precio: mm ? Number(mm[1].replace(/\./g,'').replace(',','.')) : null, titulo:'Producto', link:url };
+}
+export const handler = async () => {
+  try{
+    const store = getStore('alertas');
+    const { blobs } = await store.list();
+    let enviados=0;
+    for(const b of blobs){
+      const item = await store.get(b.key, {type:'json'});
+      if(!item || item.avisado) continue;
+      for(const a of item.alerts){
+        const p = await getPrecio(a.url);
+        if(p.precio && p.precio <= a.precio){
+          await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({from:'Avisame Cuando Baje <onboarding@resend.dev>', to:[item.email], subject:`🔥 BAJÓ: ${p.titulo} ahora $${p.precio}`, html:`<h2>¡Bajó!</h2><p>${p.titulo}</p><p>Esperabas que baje de $${a.precio} y ahora está <b>$${p.precio}</b></p><p><a href="${p.link}">Ver oferta</a></p>`})});
+          enviados++;
+        }
+      }
+      if(enviados>0){ item.avisado=true; await store.setJSON(b.key, item); }
+    }
+    return {statusCode:200, body: JSON.stringify({ok:true, enviados})};
+  }catch(e){ return {statusCode:500, body: e.message} }
+};
+export const config = { schedule: "0 * * * *" };
