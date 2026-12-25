@@ -7,15 +7,13 @@ async function getPrecio(url){
     finalUrl = r0.url || url;
     html = await r0.text();
   }catch{}
-  // Buscar MLA en la URL final O adentro del HTML del acortador
-  const m = finalUrl.match(/MLA-?\d+/i) || html.match(/MLA-?\d+/i) || url.match(/MLA-?\d+/i);
+  const m = finalUrl.match(/MLA-?\d+/i) || html.match(/MLA-?\d+/i) || html.match(/mercadolibre\.com\.ar\/MLA-?\d+/i);
   if(m){
-    const id = m[0].replace('-','');
+    const id = m[0].replace(/.*MLA/,'MLA').replace('-','');
     const r = await fetch(`https://api.mercadolibre.com/items/${id}`);
     const j = await r.json();
     return { precio: j.price, titulo: j.title, link: j.permalink };
   }
-  // Genérico: OnCity, Frávega, etc.
   try{
     const r = await fetch(finalUrl, {headers:{'User-Agent':'Mozilla/5.0'}});
     const t = await r.text();
