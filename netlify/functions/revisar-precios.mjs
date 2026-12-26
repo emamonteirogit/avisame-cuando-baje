@@ -1,30 +1,25 @@
 import { getStore } from '@netlify/blobs';
 async function getPrecio(url){
-  let html = '';
-  let finalUrl = url;
-  try{
-    const r0 = await fetch(url, {headers:{'User-Agent':'Mozilla/5.0'}});
-    finalUrl = r0.url || url;
-    html = await r0.text();
-  }catch{}
-  const m = finalUrl.match(/MLA-?\d+/i) || html.match(/MLA-?\d+/i) || html.match(/mercadolibre\.com\.ar\/MLA-?\d+/i);
+  let html=''; let finalUrl=url;
+  try{ const r0=await fetch(url,{headers:{'User-Agent':'Mozilla/5.0'}}); finalUrl=r0.url||url; html=await r0.text(); }catch{}
+  const m = finalUrl.match(/MLA-?\d+/i) || html.match(/MLA-?\d+/i);
   if(m){
-    const id = m[0].replace(/.*MLA/,'MLA').replace('-','');
-    const r = await fetch(`https://api.mercadolibre.com/items/${id}`);
-    const j = await r.json();
-    return { precio: j.price, titulo: j.title, link: j.permalink };
+    const id=m[0].replace('-','');
+    const r=await fetch(`https://api.mercadolibre.com/items/${id}`);
+    const j=await r.json();
+    return {precio:j.price, titulo:j.title, link:j.permalink};
   }
   try{
-    const r = await fetch(finalUrl, {headers:{'User-Agent':'Mozilla/5.0'}});
-    const t = await r.text();
-    const ld = t.match(/"price"\s*:\s*"?([\d\.,]+)"?/);
-    if(ld) return { precio: Number(ld[1].replace(/\./g,'').replace(',','.')), titulo:'Producto', link: finalUrl };
+    const r=await fetch(finalUrl,{headers:{'User-Agent':'Mozilla/5.0'}});
+    const t=await r.text();
+    const ld=t.match(/"price"\s*:\s*"?([\d\.,]+)"?/);
+    if(ld) return {precio:Number(ld[1].replace(/\./g,'').replace(',','.')), titulo:'Producto', link:finalUrl};
   }catch{}
-  return { precio:null, titulo:'No se pudo leer', link:url };
+  return {precio:null, titulo:'No se pudo leer', link:url};
 }
 export const handler = async () => {
   try{
-    const store = getStore({ name: 'alertas', siteID: process.env.NETLIFY_SITE_ID, token: process.env.NETLIFY_AUTH_TOKEN });
+    const store = getStore({ name: 'alertas', siteID: process.env.BLOB_SITE_ID, token: process.env.BLOB_TOKEN });
     const { blobs } = await store.list();
     let enviados=0; let debug=[];
     for(const b of blobs){
