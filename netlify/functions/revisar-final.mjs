@@ -30,7 +30,7 @@ export const handler = async () => {
       }
       if(enviados>0){ item.avisado=true; await store.setJSON(b.key, item); }
     }
-    return {statusCode:200, body: JSON.stringify({ok:true, enviados, debug})};
+    return {statusCode:200, headers:{'Content-Type':'application/json'}, body: JSON.stringify({ok:true, enviados, debug})};
   }catch(e){ return {statusCode:500, body: e.message} }
 };
 export const config = { schedule: "0 * * * *" };
