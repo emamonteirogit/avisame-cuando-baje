@@ -2,14 +2,11 @@ import { getStore } from '@netlify/blobs';
 
 function sacarPrecioDeHTML(html){
   if(!html) return null;
-  // 1. JSON-LD: "price":23000
-  let m = html.match(/"price"\s*:\s*"?(\d[\d.,]*)"?/);
+  let m = html.match(/product:price:amount["']?\s+content=["']?([\d.,]+)/);
   if(m) return parseFloat(m[1].replace(/\./g,'').replace(',','.'));
-  // 2. offers price
+  m = html.match(/"price"\s*:\s*"?(\d[\d.,]*)"?/);
+  if(m) return parseFloat(m[1].replace(/\./g,'').replace(',','.'));
   m = html.match(/"offers"[^}]{0,500}"price"\s*:\s*"?(\d[\d.,]*)"?/);
-  if(m) return parseFloat(m[1].replace(/\./g,'').replace(',','.'));
-  // 3. current_price
-  m = html.match(/current_price[^0-9]{0,20}(\d[\d.,]*)/);
   if(m) return parseFloat(m[1].replace(/\./g,'').replace(',','.'));
   return null;
 }
@@ -27,7 +24,6 @@ export const handler = async () => {
       const item = await store.get(b.key, {type:'json'});
       if(!item || item.avisado) continue;
       for(const a of item.alerts){
-        // Buscar ID real: primero item_id, sino MLA normal
         let idMatch = a.url.match(/item_id[^0-9A-Z]*?(MLA-?\d+)/i);
         if(!idMatch) idMatch = a.url.match(/(MLA-?\d+)/i);
         let precioDetectado=null; let titulo='No se pudo leer'; let link=a.url;
