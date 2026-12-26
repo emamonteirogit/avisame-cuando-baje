@@ -1,6 +1,6 @@
 import { getStore } from '@netlify/blobs';
 export const handler = async () => {
-  try{
+  t
     const store = getStore({ name: 'alertas', siteID: process.env.BLOB_SITE_ID, token: process.env.BLOB_TOKEN });
     const { blobs } = await store.list();
     let debug=[];
